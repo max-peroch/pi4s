@@ -85,6 +85,10 @@ second subscriber takes edges away from the first.
 - Scala Native needs clang to build. Build on the Pi or in CI with
   `clang --target`.
 
+## Telemetry
+
+`pi4s-otel4s` wraps any `Pi` with [otel4s](https://typelevel.org/otel4s/): `OtelPi(pi, tracer, meter)` gives a `Pi` whose every call is a span (`pi4s.i2c.writeRead`, `pi4s.gpio.write`, ...), with the duration, the failures and the edges counted as metrics. The bytes of a transfer are never recorded, only their length.
+
 ## Smoke test on a Pi
 
 `pi4s-smoketest` is a program that drives each backend on real hardware and prints a pass, fail or skip per check. Wire GPIO 24 to GPIO 25 and PWM channel 0 to GPIO 23 with jumpers, and a BMP280 on I2C bus 1 (0x76) and SPI bus 0. A TSL2561 or an MMA8451 adds a check each.

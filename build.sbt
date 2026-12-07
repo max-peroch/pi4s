@@ -66,6 +66,9 @@ lazy val root = rootProject
     pi4s.jvm,
     pi4s.js,
     pi4s.native,
+    pi4sOtel4s.jvm,
+    pi4sOtel4s.js,
+    pi4sOtel4s.native,
     pi4sSmoketest.jvm,
     pi4sSmoketest.js,
     pi4sSmoketest.native
@@ -136,6 +139,23 @@ lazy val pi4s = crossProject(JVMPlatform, JSPlatform, NativePlatform)
     testing,
     name := "pi4s"
   )
+
+// OpenTelemetry for any `Pi`: a span per call, and metrics. The tests read what is
+// recorded through the OpenTelemetry Java SDK's testkit, so they run on the JVM only.
+lazy val pi4sOtel4s = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Full)
+  .in(file("pi4s-otel4s"))
+  .dependsOn(pi4sCore, pi4sMock % Test)
+  .settings(
+    againstLastRelease,
+    name := "pi4s-otel4s",
+    libraryDependencies ++= Seq(otel4sCoreTrace, otel4sCoreMetrics)
+  )
+  .jvmSettings(
+    jvm22,
+    libraryDependencies ++= Seq(munit, munitCatsEffect, otel4sOteljavaTestkit)
+  )
+  .nativeSettings(nativeTests)
 
 // The program to run on a Raspberry Pi, with a few jumpers and a sensor board, to see that
 // each backend drives real hardware: a pass/fail summary per check. Not published.

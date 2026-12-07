@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/gpio-layout`: programs that print the kernel's struct layouts and
   ioctl numbers from its own headers, and `verify.sh` to compare them with what
   the tests pin.
+- `pi4s-otel4s`: `OtelPi`, which wraps any `Pi` to record a span per call and duration, failure and edge metrics with otel4s. The bytes sent to or read from a device are not recorded.
 - `pi4s-smoketest`: a program to run on a Pi with a few jumpers and a sensor board, that checks GPIO, edges, PWM, I2C and SPI on each backend. Not published.
 
 Not yet tested on a Raspberry Pi.

@@ -33,6 +33,8 @@ sbt-crossproject, Scala 3.9.0, sbt 2.1.2. Modules (each has `…JVM`, `…JS`, `
 | `pi4s-drivers` | Pure (`src/`) | Sensor drivers as `scodec` codecs over register maps, generic in `F`. Depends on core, and on mock in `Test`. |
 | `pi4s` | Full | The Linux backends. `shared/` is all the platform-independent code; `jvm/`, `native/` and `js/` hold only each platform's `Syscalls` and `PlatformLineEvents`. |
 
+`pi4s-otel4s` (Full; JVM tests only, since they read spans through the OpenTelemetry Java testkit) is `OtelPi(pi, tracer, meter): F[Pi[F]]`: a span per call (`pi4s.i2c.writeRead`, `pi4s.gpio.write`, …), metrics `pi4s.operation.duration`, `pi4s.operation.failures` and `pi4s.gpio.edges`. Attributes say where and how long, never what: bytes are not recorded.
+
 `pi4s-smoketest` (Pure, not published) is the program to run on a Pi: `sbt pi4sSmoketestJVM/run` (`--wiring`, `--list`, `--only=`). Its tests use `LoopbackPi`, a simulated board. Run it first on a real Pi.
 
 A `CrossType.Pure` module keeps sources in `src/`, not `shared/src/`.

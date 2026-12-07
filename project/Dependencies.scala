@@ -4,6 +4,7 @@ object Dependencies {
 
   private val catsEffectVersion = "3.7.1"
   private val fs2Version        = "3.16.0"
+  private val otel4sVersion     = "1.2.0"
 
   // Effects & streaming
   val catsEffect = "org.typelevel" %% "cats-effect" % catsEffectVersion
@@ -12,6 +13,13 @@ object Dependencies {
   // Binary data
   val scodecBits = "org.scodec" %% "scodec-bits" % "1.2.4"
   val scodecCore = "org.scodec" %% "scodec-core" % "2.3.3"
+
+  // Telemetry
+  val otel4sCoreTrace = "org.typelevel" %% "otel4s-core-trace" % otel4sVersion
+  val otel4sCoreMetrics =
+    "org.typelevel" %% "otel4s-core-metrics" % otel4sVersion
+  val otel4sOteljavaTestkit =
+    "org.typelevel" %% "otel4s-oteljava-testkit" % otel4sVersion % Test
 
   // Testing
   val munit           = "org.scalameta" %% "munit"             % "1.3.6" % Test
