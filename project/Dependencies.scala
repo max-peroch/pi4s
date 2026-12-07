@@ -15,7 +15,7 @@ object Dependencies {
   val scodecCore = "org.scodec" %% "scodec-core" % "2.3.3"
 
   // Telemetry
-  val otel4sCoreTrace = "org.typelevel" %% "otel4s-core-trace" % otel4sVersion
+  val otel4sCoreTrace   = "org.typelevel" %% "otel4s-core-trace" % otel4sVersion
   val otel4sCoreMetrics =
     "org.typelevel" %% "otel4s-core-metrics" % otel4sVersion
   val otel4sOteljavaTestkit =
