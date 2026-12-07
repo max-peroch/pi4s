@@ -16,7 +16,7 @@ Read [README.md](README.md) for what the library does. The style rules are in [`
 Everything below is written and passes its tests on JVM, Scala.js and Scala Native on a Mac, **but nothing has run on a Raspberry Pi**. The Linux code paths (real `/dev/gpiochipN`, `/dev/i2c-N`, `/dev/spidevX.Y`, `/sys/class/pwm`) are checked only for struct layout against the kernel headers and for clean failure on a missing or wrong device. Treat a first run on a Pi as the real test, especially:
 
 - the Native GPIO edge wait (Cats Effect's `FileDescriptorPoller` on a GPIO line fd), and the JS one (koffi's async `poll`; tested on a pipe, not on a line);
-- koffi on a Pi: that its variadic `ioctl` and `open` are called right on aarch64 Linux (the same shape as the JVM's `firstVariadicArg`, and tested on x86_64 macOS);
+- koffi on a Pi itself: its variadic `open` and `ioctl`, and the async `poll` on a pipe, are tested on aarch64 Linux in CI and on x86_64 macOS, but not against a device;
 - the Linux values hardcoded in the JVM `Syscalls` (`O_CLOEXEC`, `O_NONBLOCK`, `EAGAIN`) and the `pollfd` layout;
 - both drivers' register maps and coefficients, which are written from the datasheets from memory.
 
@@ -94,6 +94,7 @@ A wrong struct offset or ioctl number fails silently. Each layout is pinned in a
 - **Cross-compiling Scala Native for aarch64:** build on the Pi or in CI with `clang --target`.
 - **Timing:** not real-time. Use hardware PWM rather than software timing loops.
 - **`export` is a Scala 3 keyword:** do not name a method `export`.
+- **sbt in CI:** give it one quoted command, `sbt "a/test; b/test"`. As separate words, `sbt a/test b/test`, the thin client ran no test, and the job was still green. After a CI change, count the `Test run … finished` lines in the job's log: a green check is not proof that a test ran.
 - **Licensing:** Pi4J is Apache-2.0 (confirm in its LICENSE). Keep attribution if copying struct definitions or logic.
 
 ## Reference material
