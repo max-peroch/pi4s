@@ -16,3 +16,14 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: Update
+  # koffi, the C FFI the Scala.js tests run on (package.json). Scala Steward
+  # does not read npm packages.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: thursday
+      time: '05:00'
+      timezone: Etc/UTC
+    commit-message:
+      prefix: Update
