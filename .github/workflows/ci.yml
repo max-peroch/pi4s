@@ -1,0 +1,137 @@
+name: Continuous Integration
+
+on:
+  pull_request:
+    branches: ['**']
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # Zulu, for a release that has the fix for CVE-2026-91403: the JDK's trust
+    # store is what the build downloads its dependencies by.
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      # The code assumes the layout of the kernel's structs and the numbers of its
+      # ioctls: this compiles a program against the runner's own kernel headers
+      # and compares what it prints with what the tests pin.
+      - name: Check the kernel layouts
+        run: CC=gcc scripts/gpio-layout/verify.sh
+
+      - name: Check formatting
+        run: sbt "scalafmtSbtCheck;scalafmtCheckAll"
+
+      # Tests the JVM, Scala.js (on Node) and Scala Native builds. Native needs
+      # clang, which the runner image provides.
+      - name: Test
+        run: sbt testFull
+
+      - name: Generate documentation
+        run: sbt doc
+
+      # Before 1.0 a release may break compatibility, so this reports and does
+      # not fail the build.
+      - name: Report binary compatibility with the last release
+        continue-on-error: true
+        run: sbt mimaReportBinaryIssues
+
+  # A Raspberry Pi is aarch64: the system calls, their flags and the struct
+  # layouts are checked on that architecture, on Linux, apart from the build above.
+  linux-arm:
+    name: Linux (aarch64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Check the kernel layouts
+        run: CC=gcc scripts/gpio-layout/verify.sh
+
+      - name: Test the Linux backends
+        run: sbt pi4sJVM/test pi4sNative/test
+
+  # The library is developed on macOS, where the Linux-only values are the other
+  # branch of the JVM backend's constants, and Scala Native links against libc.
+  macos:
+    name: macOS
+    runs-on: macos-15
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Test
+        run: sbt pi4sJVM/test pi4sNative/test
+
+  publish:
+    name: Publish Artifacts
+    needs: [linux, linux-arm, macos]
+    if: github.event_name != 'workflow_dispatch' && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '25'
+          cache: sbt
+
+      - name: Setup sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Publish
+        run: sbt ci-release
+        env:
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+          PGP_SECRET: ${{ secrets.PGP_SECRET }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}

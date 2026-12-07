@@ -1,0 +1,138 @@
+import Dependencies._
+
+ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / organization := "io.github.max-peroch"
+ThisBuild / homepage     := Some(uri("https://github.com/max-peroch/pi4s"))
+ThisBuild / licenses     := List(License.Apache2)
+ThisBuild / developers   := List(
+  Developer(
+    "max-peroch",
+    "max-peroch",
+    "",
+    uri("https://github.com/max-peroch")
+  )
+)
+ThisBuild / scalafmtOnCompile := true
+ThisBuild / scalacOptions     := Seq(
+  "-Wunused:all",
+  "-Werror"
+)
+
+// Linking a Scala Native binary needs a lot of memory; do one at a time.
+Global / concurrentRestrictions += Tags.limit(NativeTags.Link, 1)
+
+// Checked, in binary compatibility, against the version released before the one being built
+// (`mimaReportBinaryIssues`). There is nothing to compare with until the first release.
+lazy val againstLastRelease = Seq(
+  mimaPreviousArtifacts := previousStableVersion.value
+    .map(version => organization.value %% moduleName.value % version)
+    .toSet
+)
+
+// The JVM talks to the kernel through FFM (java.lang.foreign), final in JDK 22:
+// `-release 22` keeps the build off newer-only APIs. Native access is granted to
+// the tests, and `deny` makes a missing grant a hard failure, so they already run
+// under the strict mode a later JDK is expected to make the default.
+lazy val jvm22 = Seq(
+  scalacOptions ++= Seq("-release", "22"),
+  Test / fork := true,
+  Test / javaOptions ++= Seq(
+    "--enable-native-access=ALL-UNNAMED",
+    "--illegal-native-access=deny"
+  )
+)
+
+// cats-effect-testkit's scalacheck is built against Scala Native's
+// test-interface 0.5.8; the plugin brings a newer one, of the same 0.5 line.
+lazy val nativeTests = Seq(
+  libraryDependencySchemes += "org.scala-native" % "test-interface_native0.5_3" % VersionScheme.Always
+)
+
+lazy val testing = Seq(
+  libraryDependencies ++= Seq(munit, munitCatsEffect, catsEffectTestkit)
+)
+
+lazy val root = rootProject
+  .aggregate(
+    pi4sCore.jvm,
+    pi4sCore.js,
+    pi4sCore.native,
+    pi4sMock.jvm,
+    pi4sMock.js,
+    pi4sMock.native,
+    pi4sDrivers.jvm,
+    pi4sDrivers.js,
+    pi4sDrivers.native,
+    pi4s.jvm,
+    pi4s.js,
+    pi4s.native
+  )
+  .settings(
+    name           := "pi4s-root",
+    publish / skip := true
+  )
+
+// The algebras (`DigitalOutput[F]`, `DigitalInput[F]`, `I2C[F]`, `Spi[F]`,
+// `Pwm[F]`) and the opaque types they share. Pure: no platform code.
+lazy val pi4sCore = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Pure)
+  .in(file("pi4s-core"))
+  .jvmSettings(jvm22)
+  .nativeSettings(nativeTests)
+  .settings(
+    againstLastRelease,
+    testing,
+    name := "pi4s-core",
+    libraryDependencies ++= Seq(catsEffect, fs2Core, scodecBits)
+  )
+
+// A backend over `Ref` and `Queue`, on all three platforms: for the tests of the
+// drivers and of everything above, and for UIs.
+lazy val pi4sMock = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Pure)
+  .in(file("pi4s-mock"))
+  .dependsOn(pi4sCore)
+  .jvmSettings(jvm22)
+  .nativeSettings(nativeTests)
+  .settings(
+    againstLastRelease,
+    testing,
+    name := "pi4s-mock"
+  )
+
+// Sensor and chip drivers: pure `scodec` codecs over register maps, generic in `F`.
+lazy val pi4sDrivers = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Pure)
+  .in(file("pi4s-drivers"))
+  .dependsOn(pi4sCore, pi4sMock % Test)
+  .jvmSettings(jvm22)
+  .nativeSettings(nativeTests)
+  .settings(
+    againstLastRelease,
+    testing,
+    name := "pi4s-drivers",
+    libraryDependencies += scodecCore
+  )
+
+// The backends over the Linux kernel interfaces: FFM on the JVM, `extern` on
+// Scala Native, and on Scala.js a remote backend to a daemon on the Pi (browsers
+// have no GPIO and Node has no `ioctl`).
+lazy val pi4s = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Full)
+  .in(file("pi4s"))
+  .dependsOn(pi4sCore, pi4sMock % Test)
+  .jvmSettings(jvm22)
+  .nativeSettings(nativeTests)
+  // What the JVM and Scala Native share: the layout of the kernel's structs and the
+  // numbers of its ioctls, as bytes, and the suites that check them.
+  .platformsSettings(JVMPlatform, NativePlatform)(
+    Compile / unmanagedSourceDirectories +=
+      baseDirectory.value.getParentFile / "jvm-native" / "src" / "main" / "scala",
+    Test / unmanagedSourceDirectories +=
+      baseDirectory.value.getParentFile / "jvm-native" / "src" / "test" / "scala"
+  )
+  .settings(
+    againstLastRelease,
+    testing,
+    name := "pi4s"
+  )

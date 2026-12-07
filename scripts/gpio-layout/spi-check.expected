@@ -1,0 +1,14 @@
+sizeof(struct spi_ioc_transfer) = 32
+offsetof(struct spi_ioc_transfer,tx_buf) = 0
+offsetof(struct spi_ioc_transfer,rx_buf) = 8
+offsetof(struct spi_ioc_transfer,len) = 16
+offsetof(struct spi_ioc_transfer,speed_hz) = 20
+offsetof(struct spi_ioc_transfer,bits_per_word) = 26
+SPI_IOC_WR_MODE = 1073834753
+SPI_IOC_WR_BITS_PER_WORD = 1073834755
+SPI_IOC_WR_MAX_SPEED_HZ = 1074031364
+SPI_IOC_MESSAGE(1) = 1075866368
+SPI_MODE_0 = 0
+SPI_MODE_1 = 1
+SPI_MODE_2 = 2
+SPI_MODE_3 = 3

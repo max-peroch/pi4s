@@ -1,0 +1,11 @@
+sizeof(struct i2c_msg) = 16
+offsetof(struct i2c_msg,addr) = 0
+offsetof(struct i2c_msg,flags) = 2
+offsetof(struct i2c_msg,len) = 4
+offsetof(struct i2c_msg,buf) = 8
+sizeof(struct i2c_rdwr_ioctl_data) = 16
+offsetof(struct i2c_rdwr_ioctl_data,msgs) = 0
+offsetof(struct i2c_rdwr_ioctl_data,nmsgs) = 8
+I2C_RDWR = 1799
+I2C_M_RD = 1
+I2C_RDWR_IOCTL_MAX_MSGS = 42
