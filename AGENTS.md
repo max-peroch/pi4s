@@ -19,7 +19,7 @@ Everything below is written and passes its tests on JVM, Scala.js and Scala Nati
 - the Linux values hardcoded in the JVM `Syscalls` (`O_CLOEXEC`, `O_NONBLOCK`, `EAGAIN`) and the `pollfd` layout;
 - both drivers' register maps and coefficients, which are written from the datasheets from memory.
 
-Not built yet: the JS remote backend, orientation and interrupts on the MMA8451, a register-map `MockI2C`. CI is written but has not run yet.
+Not built yet: the JS remote backend, orientation and interrupts on the MMA8451, a register-map `MockI2C`.
 
 ## Build layout
 
@@ -106,7 +106,7 @@ A wrong struct offset or ioctl number fails silently. Each layout is pinned in a
 ## Next steps
 
 1. Run `LinuxPi` on a Pi 4 and a Pi 5 with a LED and button (GPIO), a TSL2561 and an MMA8451 (I2C), and a PWM channel. Fix what the Pi shows.
-2. Watch the first CI runs: the layout checks (`scripts/gpio-layout/verify.sh`) and the aarch64 job have only ever run here against shims or on a Mac.
+2. CI (`.github/workflows/ci.yml`) is green on Linux x86_64, Linux aarch64 and macOS, and its layout check (`scripts/gpio-layout/verify.sh`) has matched the real kernel headers on both architectures. That is still no hardware: only `/dev/null`, `/dev/zero` and missing files are used.
 3. Add the JS remote backend.
 4. More drivers; a register-map `MockI2C` if a driver needs one.
 
