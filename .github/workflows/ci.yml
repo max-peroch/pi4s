@@ -90,8 +90,10 @@ jobs:
       - name: Install the Scala.js tests' npm packages
         run: npm ci --ignore-scripts
 
+      # One quoted command: given as separate words, the sbt thin client took the
+      # second and third as arguments of the first, and no test ran.
       - name: Test the Linux backends
-        run: sbt pi4sJVM/test pi4sNative/test pi4sJS/test
+        run: sbt "pi4sJVM/test; pi4sNative/test; pi4sJS/test"
 
   # The library is developed on macOS, where the Linux-only values are the other
   # branch of the JVM backend's constants, and Scala Native links against libc.
@@ -117,8 +119,9 @@ jobs:
       - name: Install the Scala.js tests' npm packages
         run: npm ci --ignore-scripts
 
+      # One quoted command, as in the Linux (aarch64) job above.
       - name: Test
-        run: sbt pi4sJVM/test pi4sNative/test pi4sJS/test
+        run: sbt "pi4sJVM/test; pi4sNative/test; pi4sJS/test"
 
   publish:
     name: Publish Artifacts
