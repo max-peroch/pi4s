@@ -16,7 +16,7 @@ kernel directly: no JNI, no libgpiod, no wiringPi.
 |--------------|----------------------------------------------------------|-------------------|
 | JVM          | FFM (`java.lang.foreign`), Java 22 or later              | yes               |
 | Scala Native | `extern` calls, on Scala Native 0.5                      | yes               |
-| Scala.js     | none: browsers have no GPIO, and Node has no `ioctl`     | yes               |
+| Scala.js     | Node.js only, through [koffi](https://koffi.dev) (a C FFI, no compiler) | yes |
 
 | Module         | What it is                                                                   |
 |----------------|------------------------------------------------------------------------------|
@@ -81,12 +81,14 @@ second subscriber takes edges away from the first.
 - **PWM** needs an overlay, `dtoverlay=pwm` or `pwm-2chan`.
 - **Timing** is not real-time. Use hardware PWM rather than software timing.
 - The JVM needs `--enable-native-access=ALL-UNNAMED`.
+- Scala.js runs on Node.js (64-bit), and your program brings `koffi`: `npm install koffi`. The output must be a CommonJS module. There is nothing to compile on the Pi.
 - Scala Native needs clang to build. Build on the Pi or in CI with
   `clang --target`.
 
 ## Building
 
 ```
+npm ci --ignore-scripts  # koffi, for the Scala.js tests
 sbt testFull            # JVM, Scala.js (needs Node) and Scala Native (needs clang)
 sbt "pi4sJVM/test"      # one platform of one module
 CC=gcc scripts/gpio-layout/verify.sh   # on Linux: the kernel's struct layouts

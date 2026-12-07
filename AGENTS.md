@@ -15,11 +15,12 @@ Read [README.md](README.md) for what the library does. The style rules are in [`
 
 Everything below is written and passes its tests on JVM, Scala.js and Scala Native on a Mac, **but nothing has run on a Raspberry Pi**. The Linux code paths (real `/dev/gpiochipN`, `/dev/i2c-N`, `/dev/spidevX.Y`, `/sys/class/pwm`) are checked only for struct layout against the kernel headers and for clean failure on a missing or wrong device. Treat a first run on a Pi as the real test, especially:
 
-- the Native GPIO edge wait (Cats Effect's `FileDescriptorPoller` on a GPIO line fd);
+- the Native GPIO edge wait (Cats Effect's `FileDescriptorPoller` on a GPIO line fd), and the JS one (koffi's async `poll`; tested on a pipe, not on a line);
+- koffi on a Pi: that its variadic `ioctl` and `open` are called right on aarch64 Linux (the same shape as the JVM's `firstVariadicArg`, and tested on x86_64 macOS);
 - the Linux values hardcoded in the JVM `Syscalls` (`O_CLOEXEC`, `O_NONBLOCK`, `EAGAIN`) and the `pollfd` layout;
 - both drivers' register maps and coefficients, which are written from the datasheets from memory.
 
-Not built yet: the JS remote backend, orientation and interrupts on the MMA8451, a register-map `MockI2C`.
+Not built yet: a remote backend for browsers (see below), orientation and interrupts on the MMA8451, a register-map `MockI2C`.
 
 ## Build layout
 
@@ -30,7 +31,7 @@ sbt-crossproject, Scala 3.9.0, sbt 2.1.2. Modules (each has `…JVM`, `…JS`, `
 | `pi4s-core` | Pure (`src/`) | Algebras and opaque types. No platform code. |
 | `pi4s-mock` | Pure (`src/`) | `Ref`/`Queue` backends for tests, on all platforms. |
 | `pi4s-drivers` | Pure (`src/`) | Sensor drivers as `scodec` codecs over register maps, generic in `F`. Depends on core, and on mock in `Test`. |
-| `pi4s` | Full | The Linux backends. `jvm-native/` is shared by JVM and Native (added in `build.sbt`); `jvm/` and `native/` hold only the platform code; `js/` and `shared/` are empty. |
+| `pi4s` | Full | The Linux backends. `shared/` is all the platform-independent code; `jvm/`, `native/` and `js/` hold only each platform's `Syscalls` and `PlatformLineEvents`. |
 
 A `CrossType.Pure` module keeps sources in `src/`, not `shared/src/`.
 
@@ -56,13 +57,14 @@ Useful commands: `sbt "pi4sJVM/test" "pi4sNative/test"`, `sbt Test/compile scala
 
 How the code is split:
 
-- `jvm-native/` is shared and platform-independent. The backends are in the package of what they drive: `pi4s.gpio` (`LinuxGpio`, `LineOutput`, `LineInput`), `pi4s.i2c` (`LinuxI2c`), `pi4s.spi` (`LinuxSpi`), `pi4s.pwm` (`LinuxPwm`, `PwmPlan`) and `pi4s.LinuxPi`. What they share is in `pi4s.linux`: `Kernel` (suspends a syscall into `IO`, raising `HardwareError.CallFailed`; `call` for a quick `ioctl`, `blocking` for file I/O such as `open`, `close` and sysfs writes), `pi4s.linux.ffi` (the syscall layer) and `pi4s.linux.uapi` (`GpioV2`, `I2cDev`, `SpiDev`: kernel struct layouts and ioctl numbers as little-endian bytes, no syscalls).
-- Each platform provides the same two objects with the same names, so the shared code is the same: `pi4s.linux.ffi.Syscalls` (`open`, `close`, `ioctl`, `read`, `writeText`, `setNonBlocking`, `i2cTransfer`, `spiTransfer`, and on the JVM `poll`) and `pi4s.linux.ffi.PlatformLineEvents` (how a line's edges are waited for).
+- `shared/` is platform-independent, and all of it compiles for the three platforms (so no JDK 13 `ByteBuffer` calls: Scala.js lacks them). The backends are in the package of what they drive: `pi4s.gpio` (`LinuxGpio`, `LineOutput`, `LineInput`), `pi4s.i2c` (`LinuxI2c`), `pi4s.spi` (`LinuxSpi`), `pi4s.pwm` (`LinuxPwm`, `PwmPlan`) and `pi4s.LinuxPi`. What they share is in `pi4s.linux`: `Kernel` (suspends a syscall into `IO`, raising `HardwareError.CallFailed`; `call` for a quick `ioctl`, `blocking` for file I/O such as `open`, `close` and sysfs writes), `pi4s.linux.ffi` (the syscall layer) and `pi4s.linux.uapi` (`GpioV2`, `I2cDev`, `SpiDev`: kernel struct layouts and ioctl numbers as little-endian bytes, no syscalls).
+- Each platform provides the same two objects with the same names, so the shared code is the same: `pi4s.linux.ffi.Syscalls` (`open`, `close`, `ioctl`, `read`, `writeText`, `setNonBlocking`, `i2cTransfer`, `spiTransfer`, and `poll` on the JVM, `pollAsync` on JS) and `pi4s.linux.ffi.PlatformLineEvents` (how a line's edges are waited for).
   - JVM: FFM (`java.lang.foreign`), `errno` captured by the linker, `open`/`fcntl`/`ioctl` declared variadic. Edges: `poll` with a 100 ms timeout on the blocking pool, so a cancelled stream stops within 100 ms. Tests run forked with `--enable-native-access=ALL-UNNAMED --illegal-native-access=deny`.
+  - JS (Node.js only): [koffi](https://koffi.dev), a C FFI with prebuilt binaries (no compiler), `require`d, so the output is a CommonJS module (set in `build.sbt`) and `koffi` is a dev dependency in the root `package.json` (`npm ci --ignore-scripts`; the binary comes as a platform subpackage). `open`, `fcntl` and `ioctl` are variadic: koffi takes a type and a value for each extra argument. `errno` is `koffi.errno()`, and the codes are `koffi.os.errno`. The kernel's structs point to memory from `koffi.alloc`, which does not move; keep a reference to it until after the call (`Block.keepAlive`), as the docs do not say when it is freed. A call on the main thread holds Node's event loop for its duration (an `ioctl` on a bus is milliseconds); edges use `pollAsync`, on a worker thread, which cannot be variadic and has no caller `errno`. A browser has none of this: the library is Node.js only.
   - Native: `@extern` calls in `CLib`, constants from `scala.scalanative.posix`. Edges: the descriptor is non-blocking and registered with Cats Effect's `FileDescriptorPoller`, so waiting blocks no thread. Scala Native is single-threaded, so never block in a call that is not marked `@blocking`.
 - The backends are `IO`, not generic in `F`, because the Native poller is an `IO`.
 - An input's edges have one consumer: a second subscriber takes edges away from the first, and the kernel queues edges from the line request, not from the subscription.
-- JS has no hardware access (browsers have no GPIO, Node has no `ioctl`). The plan is a remote backend over fs2 sockets/WebSockets to a daemon on the Pi (could be a Scala Native binary), or mock-only. Do not drive hardware from JS directly.
+- Scala.js drives the hardware on Node.js, through koffi. A browser cannot (no GPIO, no FFI): for one, the plan is a remote backend over fs2 sockets/WebSockets to a daemon on the Pi (could be a Scala Native binary running `LinuxPi`), or the mocks. `pi4s-core`, `pi4s-mock` and `pi4s-drivers` need none of this, and run in a browser.
 
 ## Mocks (`pi4s-mock`)
 
@@ -107,7 +109,7 @@ A wrong struct offset or ioctl number fails silently. Each layout is pinned in a
 
 1. Run `LinuxPi` on a Pi 4 and a Pi 5 with a LED and button (GPIO), a TSL2561 and an MMA8451 (I2C), and a PWM channel. Fix what the Pi shows.
 2. CI (`.github/workflows/ci.yml`) is green on Linux x86_64, Linux aarch64 and macOS, and its layout check (`scripts/gpio-layout/verify.sh`) has matched the real kernel headers on both architectures. That is still no hardware: only `/dev/null`, `/dev/zero` and missing files are used.
-3. Add the JS remote backend.
+3. Add the remote backend, for browsers.
 4. More drivers; a register-map `MockI2C` if a driver needs one.
 
 ## Claude configuration

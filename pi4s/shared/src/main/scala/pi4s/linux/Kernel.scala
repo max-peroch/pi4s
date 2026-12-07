@@ -18,6 +18,14 @@ private[pi4s] object Kernel {
   def blocking[A](name: String, result: => Either[SyscallFailure, A]): IO[A] =
     lift(name, IO.blocking(result))
 
+  /** For a call that is already an `IO`, such as one made on a worker thread.
+    */
+  def suspended[A](
+      name: String,
+      result: IO[Either[SyscallFailure, A]]
+  ): IO[A] =
+    lift(name, result)
+
   /** The next event queued on the line, or `None` when there is none yet. */
   def nextEdge(line: Int): IO[Option[Edge]] =
     call("read(line event)", Syscalls.read(line, GpioV2.LineEventSize))

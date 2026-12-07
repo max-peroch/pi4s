@@ -42,6 +42,11 @@ jobs:
       - name: Check formatting
         run: sbt "scalafmtSbtCheck;scalafmtCheckAll"
 
+      # koffi, a C FFI for Node.js, for the Scala.js tests. No install scripts: its
+      # binary ships prebuilt for macOS, Linux and Windows.
+      - name: Install the Scala.js tests' npm packages
+        run: npm ci --ignore-scripts
+
       # Tests the JVM, Scala.js (on Node) and Scala Native builds. Native needs
       # clang, which the runner image provides.
       - name: Test
@@ -80,8 +85,13 @@ jobs:
       - name: Check the kernel layouts
         run: CC=gcc scripts/gpio-layout/verify.sh
 
+      # koffi loads libc.so.6 and calls into it: on a real aarch64 Linux, this is the
+      # Scala.js backend's first test of the variadic open and ioctl.
+      - name: Install the Scala.js tests' npm packages
+        run: npm ci --ignore-scripts
+
       - name: Test the Linux backends
-        run: sbt pi4sJVM/test pi4sNative/test
+        run: sbt pi4sJVM/test pi4sNative/test pi4sJS/test
 
   # The library is developed on macOS, where the Linux-only values are the other
   # branch of the JVM backend's constants, and Scala Native links against libc.
@@ -104,8 +114,11 @@ jobs:
       - name: Setup sbt
         uses: sbt/setup-sbt@v1
 
+      - name: Install the Scala.js tests' npm packages
+        run: npm ci --ignore-scripts
+
       - name: Test
-        run: sbt pi4sJVM/test pi4sNative/test
+        run: sbt pi4sJVM/test pi4sNative/test pi4sJS/test
 
   publish:
     name: Publish Artifacts

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SPI (`spidev`) and PWM (sysfs), and `LinuxPi` to use them together.
   `LinuxGpio.detect` finds the header's GPIO chip by its label, on a Pi 4 and a
   Pi 5.
+- `pi4s`: the same backends for Scala.js on Node.js, through [koffi](https://koffi.dev), a C
+  FFI with prebuilt binaries. A browser has no GPIO and no FFI, so it uses the mocks, or a
+  remote backend that is not written yet.
 - `pi4s-mock`: `MockDigitalOutput`, `MockDigitalInput`, `MockI2C`, `MockSpi` and
   `MockPwm`, on all three platforms.
 - `pi4s-drivers`: the TSL2561 light sensor and the MMA8451 accelerometer.

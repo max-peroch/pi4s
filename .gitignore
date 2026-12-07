@@ -67,3 +67,6 @@ lib_managed/
 project/boot/
 project/plugins/project/
 src_managed/
+
+### Node (the Scala.js tests: npm ci --ignore-scripts) ###
+node_modules/

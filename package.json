@@ -1,0 +1,8 @@
+{
+  "name": "pi4s-js-tests",
+  "private": true,
+  "description": "What the Scala.js backend needs on Node.js: koffi, a C FFI with prebuilt binaries (no compiler), to call the kernel's open, ioctl, read, write and poll. The library itself depends on nothing here; a program brings its own koffi.",
+  "devDependencies": {
+    "koffi": "3.4.1"
+  }
+}

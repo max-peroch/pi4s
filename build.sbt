@@ -123,13 +123,10 @@ lazy val pi4s = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .dependsOn(pi4sCore, pi4sMock % Test)
   .jvmSettings(jvm22)
   .nativeSettings(nativeTests)
-  // What the JVM and Scala Native share: the layout of the kernel's structs and the
-  // numbers of its ioctls, as bytes, and the suites that check them.
-  .platformsSettings(JVMPlatform, NativePlatform)(
-    Compile / unmanagedSourceDirectories +=
-      baseDirectory.value.getParentFile / "jvm-native" / "src" / "main" / "scala",
-    Test / unmanagedSourceDirectories +=
-      baseDirectory.value.getParentFile / "jvm-native" / "src" / "test" / "scala"
+  // On Node.js, `koffi` is `require`d: the output is a CommonJS module, and finds
+  // `node_modules` above `target`.
+  .jsSettings(
+    scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.CommonJSModule))
   )
   .settings(
     againstLastRelease,

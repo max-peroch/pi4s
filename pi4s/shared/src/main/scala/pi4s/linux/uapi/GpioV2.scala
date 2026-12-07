@@ -140,13 +140,25 @@ private[pi4s] object GpioV2 {
       text: String
   ): Unit = {
     val encoded = text.getBytes(StandardCharsets.UTF_8)
-    buffer.put(offset, encoded, 0, Math.min(encoded.length, size - 1))
-    ()
+    // Through the backing array: the bulk absolute `put` is JDK 13, and Scala.js has not got it
+    System.arraycopy(
+      encoded,
+      0,
+      buffer.array(),
+      buffer.arrayOffset() + offset,
+      Math.min(encoded.length, size - 1)
+    )
   }
 
   private def cString(buffer: ByteBuffer, offset: Int, size: Int): String = {
     val bytes = new Array[Byte](size)
-    buffer.get(offset, bytes)
+    System.arraycopy(
+      buffer.array(),
+      buffer.arrayOffset() + offset,
+      bytes,
+      0,
+      size
+    )
     val length = bytes.indexOf(0.toByte) match {
       case -1    => size
       case index => index
