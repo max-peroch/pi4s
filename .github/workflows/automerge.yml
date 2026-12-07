@@ -47,10 +47,13 @@ jobs:
         id: metadata
         uses: dependabot/fetch-metadata@v2
       # For a grouped pull request, update-type is the largest of its updates.
+      # Not npm: that is koffi, which calls the kernel, and CI runs it on a
+      # pipe and /dev/null, not on a device, so a person reviews its updates.
       - name: Enable auto-merge
         if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          steps.metadata.outputs.package-ecosystem != 'npm_and_yarn' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           steps.metadata.outputs.update-type == 'version-update:semver-minor')
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           # A workflow run started by Dependabot reads its secrets from the
