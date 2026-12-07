@@ -2,7 +2,7 @@ name: Scala Steward
 
 on:
   schedule:
-    - cron: '0 5 * * 1'
+    - cron: '0 5 * * 4'
   workflow_dispatch:
 
 permissions:
