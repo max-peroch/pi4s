@@ -10,7 +10,7 @@ object Dependencies {
   val fs2Core    = "co.fs2"        %% "fs2-core"    % fs2Version
 
   // Binary data
-  val scodecBits = "org.scodec" %% "scodec-bits" % "1.2.4"
+  val scodecBits = "org.scodec" %% "scodec-bits" % "1.2.5"
   val scodecCore = "org.scodec" %% "scodec-core" % "2.3.3"
 
   // Testing
