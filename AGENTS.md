@@ -33,6 +33,8 @@ sbt-crossproject, Scala 3.9.0, sbt 2.1.2. Modules (each has `…JVM`, `…JS`, `
 | `pi4s-drivers` | Pure (`src/`) | Sensor drivers as `scodec` codecs over register maps, generic in `F`. Depends on core, and on mock in `Test`. |
 | `pi4s` | Full | The Linux backends. `shared/` is all the platform-independent code; `jvm/`, `native/` and `js/` hold only each platform's `Syscalls` and `PlatformLineEvents`. |
 
+`pi4s-smoketest` (Pure, not published) is the program to run on a Pi: `sbt pi4sSmoketestJVM/run` (`--wiring`, `--list`, `--only=`). Its tests use `LoopbackPi`, a simulated board. Run it first on a real Pi.
+
 A `CrossType.Pure` module keeps sources in `src/`, not `shared/src/`.
 
 Useful commands: `sbt "pi4sJVM/test" "pi4sNative/test"`, `sbt Test/compile scalafmtCheckAll`. Scalafmt runs on compile, and `-Wunused:all -Werror` is on, so an unused import fails the build. If sbt fails with `ClassNotFoundException: $Wrap…`, delete `project/target` and `project/project` (IntelliJ's sbt import leaves them stale).

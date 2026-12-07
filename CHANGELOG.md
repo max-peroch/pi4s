@@ -27,5 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scripts/gpio-layout`: programs that print the kernel's struct layouts and
   ioctl numbers from its own headers, and `verify.sh` to compare them with what
   the tests pin.
+- `pi4s-smoketest`: a program to run on a Pi with a few jumpers and a sensor board, that checks GPIO, edges, PWM, I2C and SPI on each backend. Not published.
 
 Not yet tested on a Raspberry Pi.

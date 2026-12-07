@@ -85,6 +85,18 @@ second subscriber takes edges away from the first.
 - Scala Native needs clang to build. Build on the Pi or in CI with
   `clang --target`.
 
+## Smoke test on a Pi
+
+`pi4s-smoketest` is a program that drives each backend on real hardware and prints a pass, fail or skip per check. Wire GPIO 24 to GPIO 25 and PWM channel 0 to GPIO 23 with jumpers, and a BMP280 on I2C bus 1 (0x76) and SPI bus 0. A TSL2561 or an MMA8451 adds a check each.
+
+```
+sbt "pi4sSmoketestJVM/run --wiring"   # print the wiring
+sbt "pi4sSmoketestJVM/run --list"     # list the checks
+sbt "pi4sSmoketestJVM/run"            # run them all
+```
+
+The exit code is 0 when no check failed, 1 when one failed or there is no GPIO chip, and 2 for bad arguments. Options: `--only=name`, `--tsl2561=0x39`, `--mma8451=0x1d`, `--help`.
+
 ## Building
 
 ```

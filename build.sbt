@@ -65,7 +65,10 @@ lazy val root = rootProject
     pi4sDrivers.native,
     pi4s.jvm,
     pi4s.js,
-    pi4s.native
+    pi4s.native,
+    pi4sSmoketest.jvm,
+    pi4sSmoketest.js,
+    pi4sSmoketest.native
   )
   .settings(
     name           := "pi4s-root",
@@ -132,4 +135,27 @@ lazy val pi4s = crossProject(JVMPlatform, JSPlatform, NativePlatform)
     againstLastRelease,
     testing,
     name := "pi4s"
+  )
+
+// The program to run on a Raspberry Pi, with a few jumpers and a sensor board, to see that
+// each backend drives real hardware: a pass/fail summary per check. Not published.
+// `run` needs native access on the JVM, and `koffi` above `target` on Node.js.
+lazy val pi4sSmoketest = crossProject(JVMPlatform, JSPlatform, NativePlatform)
+  .crossType(CrossType.Pure)
+  .in(file("pi4s-smoketest"))
+  .dependsOn(pi4s, pi4sDrivers, pi4sMock % Test)
+  .jvmSettings(
+    jvm22,
+    run / fork := true,
+    run / javaOptions += "--enable-native-access=ALL-UNNAMED"
+  )
+  .jsSettings(
+    scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.CommonJSModule)),
+    scalaJSUseMainModuleInitializer := true
+  )
+  .nativeSettings(nativeTests)
+  .settings(
+    testing,
+    name           := "pi4s-smoketest",
+    publish / skip := true
   )
